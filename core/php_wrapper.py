@@ -25,7 +25,7 @@ class PhpSettings():
 		return []
 
 	def getConsoleStr(self):
-		return "{variable}"
+		return settings().get('php').get('consoleStr', "{title}, {variable}")
 
 	def getConsoleSingleQuotes(self):
 		return True
@@ -50,6 +50,9 @@ class PhpWrapp(PhpSettings):
 				word = cursor
 
 			var_text = view.substr(word).strip()
+
+			if view.substr(word.begin() - 1) == '$':
+				var_text = '$' + var_text
 
 			# if selection is empty and there is no word under cursor use clipboard
 			if not var_text:
@@ -103,13 +106,14 @@ class PhpWrapp(PhpSettings):
 
 		consoleArr = consoleStr.split(separator)
 
-		t = consoleArr[0]
+		text = var.replace("'", "\\'")
+		text = text.replace("\"", "\\\"")
+		text = '\'' + text + '\''
 
-		if len(consoleArr) >= 2:
-			v = ', '.join(consoleArr[1:])
-		else:
-			v = t
+		var = var.replace(";", ',')
 
+		v = ', '.join(consoleArr)
+			
 		tmpl = indent_str if insert_before else ("\n" + indent_str)
 
 		openPre = "echo '<pre>'; " if preTag else ""
@@ -117,8 +121,8 @@ class PhpWrapp(PhpSettings):
 
 		dieStr = " die();" if dieAfterLog else ""
 
-		a = "{2}{0}({1});{3}{4}".format("->".join(consoleFunc), v, openPre, closePre, dieStr)
-		a = a.format(variable=var)
+		a = "{2}{0}(__FILE__.':'.__LINE__, {1});{3}{4}".format("->".join(consoleFunc), v, openPre, closePre, dieStr)
+		a = a.format(title=text, variable=var)
 
 		tmpl += a
 
